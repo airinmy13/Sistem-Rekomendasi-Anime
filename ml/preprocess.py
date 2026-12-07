@@ -1,3 +1,4 @@
+import argparse
 import os
 import re
 import html
@@ -85,11 +86,11 @@ def build_soup(row):
     soup = f"{genres}{studios}{anime_type}{synopsis}".strip().lower()
     return soup
 
-def preprocess_anime_data(max_year=2024, only_single_year=False):
+def preprocess_anime_data(max_year=None, only_single_year=False, exclude_erotica=True):
     """
-    max_year: Batasan tahun rilis (default 2024)
-    only_single_year: Jika True, hanya ambil anime tahun 2024 saja.
-                      Jika False, ambil anime sampai dengan tahun 2024 (<= 2024).
+    max_year: Batasan tahun rilis (None untuk tidak membatasi tahun terbaru).
+    only_single_year: Jika True (dan max_year diisi), hanya ambil anime tahun max_year saja.
+    exclude_erotica: Jika True, hapus anime bergenre Erotica agar konsisten dengan Jikan SFW.
     """
     base_dir = os.path.dirname(os.path.abspath(__file__))
     input_path = os.path.join(base_dir, 'popular_anime.csv')
@@ -110,10 +111,12 @@ def preprocess_anime_data(max_year=2024, only_single_year=False):
     df = df.drop_duplicates(subset=['id']).copy()
     print(f"2. Setelah menghapus duplikat ID: {len(df):,} (dibuang: {initial_count - len(df):,})")
     
-    # 2. Filter rating dewasa (Hapus Rx - Hentai)
+    # 2. Filter rating dewasa (Hapus Rx - Hentai dan opsional genre Erotica)
     hentai_before = len(df)
     df = df[df['rating'] != 'Rx - Hentai'].copy()
-    print(f"3. Setelah menghapus Rx - Hentai: {len(df):,} (dibuang: {hentai_before - len(df):,})")
+    if exclude_erotica:
+        df = df[~df['genres'].fillna('').str.contains(r'\bErotica\b', case=False, regex=True)].copy()
+    print(f"3. Setelah filter konten NSFW (Rx - Hentai / Erotica): {len(df):,} (dibuang: {hentai_before - len(df):,})")
     
     # 3. Filter tipe anime yang relevan (buang PV, CM, Music, dan tipe kosong)
     valid_types = ['TV', 'Movie', 'OVA', 'ONA', 'Special', 'TV Special']
@@ -126,16 +129,17 @@ def preprocess_anime_data(max_year=2024, only_single_year=False):
     df = df.dropna(subset=['name', 'genres', 'score']).copy()
     print(f"5. Setelah menghapus data tanpa name/genres/score: {len(df):,} (dibuang: {crucial_before - len(df):,})")
     
-    # 5. Ekstraksi Tahun Rilis & Filter Tahun 2024
+    # 5. Ekstraksi Tahun Rilis & Filter Tahun (opsional via CLI)
     df['year'] = pd.to_datetime(df['aired_from'], errors='coerce').dt.year
     year_before = len(df)
-    if only_single_year:
+    if max_year is not None and only_single_year:
         df = df[df['year'] == max_year].copy()
         print(f"6. Filter hanya anime rilis tahun {max_year}: {len(df):,} (dibuang: {year_before - len(df):,})")
-    else:
-        # Ambil semua anime yang rilis sampai tahun max_year (membuang anime belum rilis 2025/2026 ke atas)
+    elif max_year is not None:
         df = df[df['year'].isna() | (df['year'] <= max_year)].copy()
         print(f"6. Filter anime rilis sampai tahun {max_year} (<= {max_year}): {len(df):,} (dibuang: {year_before - len(df):,})")
+    else:
+        print(f"6. Tanpa batasan tahun rilis: {len(df):,}")
     
     # 6. Minimal penilai (scored_by) untuk menjaga kualitas data rekomendasi
     df['scored_by'] = df['scored_by'].fillna(0).astype(int)
@@ -180,6 +184,32 @@ def preprocess_anime_data(max_year=2024, only_single_year=False):
         print(f" -> Anime-Planet Link: {row['anime_planet_url']}")
         print(f" -> Slug: {row['slug']}")
 
+def parse_args():
+    parser = argparse.ArgumentParser(description='Preprocess dataset anime untuk AniMatch.')
+    parser.add_argument(
+        '--max-year',
+        type=int,
+        default=None,
+        help='Batasi tahun rilis maksimum (kosongkan untuk menyertakan seluruh tahun).',
+    )
+    parser.add_argument(
+        '--single-year',
+        action='store_true',
+        help='Hanya ambil anime yang rilis pada --max-year.',
+    )
+    parser.add_argument(
+        '--include-erotica',
+        action='store_true',
+        help='Sertakan anime bergenre Erotica (default: dibuang agar konsisten SFW).',
+    )
+    return parser.parse_args()
+
+
 if __name__ == '__main__':
-    preprocess_anime_data(max_year=2024, only_single_year=False)
+    args = parse_args()
+    preprocess_anime_data(
+        max_year=args.max_year,
+        only_single_year=args.single_year,
+        exclude_erotica=not args.include_erotica,
+    )
 
