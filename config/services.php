@@ -35,4 +35,17 @@ return [
         ],
     ],
 
+    'jikan' => [
+        'base_url' => env('JIKAN_BASE_URL', 'https://api.jikan.moe/v4'),
+        'connect_timeout' => (float) env('JIKAN_CONNECT_TIMEOUT', 6),
+        'timeout' => (float) env('JIKAN_TIMEOUT', 12),
+        'retries' => (int) env('JIKAN_RETRIES', 3),
+        'retry_delay' => (int) env('JIKAN_RETRY_DELAY', 400),
+        'cache_store' => env('JIKAN_CACHE_STORE', env('ANIME_CACHE_STORE', 'file')),
+        'cache_ttl' => (int) env('JIKAN_CACHE_TTL', 3600),
+        'allowed_image_hosts' => [
+            'cdn.myanimelist.net',
+        ],
+    ],
+
 ];
