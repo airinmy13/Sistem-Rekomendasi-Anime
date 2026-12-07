@@ -3,127 +3,28 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="AniMatch — Sistem rekomendasi anime hybrid berbasis Content-Based Filtering (TF-IDF & Cosine Similarity) dengan pencarian lokal instan dan live fallback Jikan API." />
   <title>AniMatch — Sistem Rekomendasi Anime Modern</title>
-  <!-- Google Fonts: Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-          },
-          colors: {
-            slateDark: '#0F172A',
-            violetAccent: '#8B5CF6',
-            cyanAccent: '#06B6D4',
-          },
-        },
-      },
-    };
-  </script>
-  <style>
-    /* Custom Scrollbar */
-    ::-webkit-scrollbar {
-      width: 8px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #0F172A;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #1E293B;
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #8B5CF6;
-    }
-
-    /* Angled Marquee Animations (Pure CSS for 60fps performance) */
-    @keyframes scrollUp {
-      0% {
-        transform: translateY(0%);
-      }
-      100% {
-        transform: translateY(-50%);
-      }
-    }
-
-    @keyframes scrollDown {
-      0% {
-        transform: translateY(-50%);
-      }
-      100% {
-        transform: translateY(0%);
-      }
-    }
-
-    .marquee-up {
-      animation: scrollUp 34s linear infinite;
-    }
-
-    .marquee-down {
-      animation: scrollDown 38s linear infinite;
-    }
-
-    .marquee-up-slow {
-      animation: scrollUp 42s linear infinite;
-    }
-
-    .marquee-down-slow {
-      animation: scrollDown 36s linear infinite;
-    }
-
-    /* Pause animation smoothly when user hovers over the poster wall */
-    .poster-wall:hover .marquee-up,
-    .poster-wall:hover .marquee-down,
-    .poster-wall:hover .marquee-up-slow,
-    .poster-wall:hover .marquee-down-slow {
-      animation-play-state: paused;
-    }
-
-    /* Angled Container */
-    .angled-grid-wrapper {
-      transform: rotate(-13deg) scale(1.18);
-      transform-origin: center center;
-    }
-
-    /* Seamless Edge Fades for Right Poster Wall */
-    .mask-fade-left {
-      background: linear-gradient(90deg, #0F172A 0%, rgba(15, 23, 42, 0.85) 22%, rgba(15, 23, 42, 0.15) 65%, rgba(15, 23, 42, 0) 100%);
-    }
-    .mask-fade-vertical {
-      background: linear-gradient(180deg, #0F172A 0%, rgba(15, 23, 42, 0) 18%, rgba(15, 23, 42, 0) 80%, #0F172A 100%);
-    }
-
-    /* Card Glow & Smooth Scale */
-    .anime-card {
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
-    }
-    .anime-card:hover {
-      transform: translateY(-6px) scale(1.02);
-      box-shadow: 0 20px 35px -10px rgba(139, 92, 246, 0.28), 0 0 20px -5px rgba(6, 182, 212, 0.2);
-      border-color: rgba(139, 92, 246, 0.55);
-    }
-  </style>
+  @fonts
+  @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-[#0F172A] text-slate-100 font-sans antialiased overflow-x-hidden selection:bg-[#8B5CF6] selection:text-white">
+  <a href="#recommendations-section" class="fixed left-4 top-4 z-[100] -translate-y-24 rounded-xl bg-white px-4 py-2 text-sm font-bold text-slate-950 shadow-xl transition-transform focus:translate-y-0">
+    Lewati ke hasil rekomendasi
+  </a>
+  <p id="app-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
 
   <!-- ==================== SPLIT HERO SECTION ==================== -->
   <section class="relative min-h-[92vh] w-full flex flex-col lg:flex-row overflow-hidden border-b border-slate-800/80">
-    
+
     <!-- LEFT PANEL (60% Desktop Width): Solid Dark Background + Navbar + Search -->
     <div class="relative z-20 w-full lg:w-[60%] bg-[#0F172A] flex flex-col justify-between px-6 sm:px-10 lg:px-16 py-6 lg:py-10">
-      
+
       <!-- Navbar -->
       <header class="flex items-center justify-between">
-        <a href="#" onclick="resetToDefault(); return false;" class="flex items-center gap-3 group">
+        <a id="reset-home-link" href="#recommendations-section" class="flex items-center gap-3 group" aria-label="AniMatch, tampilkan rekomendasi awal">
           <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#8B5CF6] to-[#06B6D4] flex items-center justify-center shadow-lg shadow-violet-500/25 group-hover:scale-105 transition-transform">
-            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <svg aria-hidden="true" class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M5 3l14 9-14 9V3z" />
             </svg>
           </div>
@@ -133,10 +34,12 @@
           </div>
         </a>
 
-        <nav class="flex items-center gap-3 sm:gap-5 text-sm text-slate-400">
+        <nav class="flex items-center gap-3 sm:gap-5 text-sm text-slate-400" aria-label="Navigasi utama">
           <a href="#recommendations-section" class="hover:text-white transition-colors">Eksplorasi</a>
-          <button onclick="pickRandomAnime()" class="px-3.5 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 hover:border-cyan-500/50 transition-all flex items-center gap-2 text-xs sm:text-sm font-medium">
-            <span>🎲</span>
+          <button id="random-anime-btn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 hover:border-cyan-500/50 transition-all flex items-center gap-2 text-xs sm:text-sm font-medium disabled:cursor-wait disabled:opacity-60">
+            <svg aria-hidden="true" class="w-4 h-4 text-cyan-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />
+            </svg>
             <span>Acak Anime</span>
           </button>
         </nav>
@@ -154,13 +57,14 @@
         </h1>
 
         <p class="text-slate-400 text-base sm:text-lg leading-relaxed mb-8">
-          Ketik satu judul anime favoritmu. Mesin rekomendasi kami menganalisis kemiripan genre, atmosfer cerita, dan studio untuk menyusun daftar tontonan terbaik secara instan.
+          Ketik judul atau singkatan anime favoritmu untuk melihat semua hasil pencariannya sekaligus daftar anime lain yang paling mirip di sampingnya secara instan.
         </p>
 
         <!-- Smart Search Bar with Autocomplete -->
         <div class="relative w-full max-w-xl z-30" id="search-container">
+          <label for="anime-search-input" class="sr-only">Cari judul anime favorit</label>
           <div class="relative flex items-center">
-            <div class="absolute left-4 text-slate-400 pointer-events-none">
+            <div class="absolute left-4 text-slate-400 pointer-events-none" aria-hidden="true">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M16.65 10.825a5.825 5.825 0 11-11.65 0 5.825 5.825 0 0111.65 0z" />
               </svg>
@@ -168,22 +72,30 @@
             <input
               id="anime-search-input"
               type="text"
+              inputmode="search"
+              maxlength="100"
               autocomplete="off"
-              placeholder="Cari judul anime... (misal: Solo Leveling, Frieren, Steins;Gate)"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-controls="autocomplete-dropdown"
+              aria-expanded="false"
+              placeholder="Cari judul anime... (misal: Naruto, AOT, Frieren, Steins;Gate)"
               class="w-full pl-12 pr-28 py-4 rounded-2xl bg-slate-900/95 border border-slate-700/90 focus:border-[#8B5CF6] focus:ring-4 focus:ring-violet-500/20 text-white placeholder-slate-500 text-sm sm:text-base outline-none transition-all shadow-2xl shadow-black/40"
             />
             <button
               id="search-submit-btn"
-              onclick="handleSearchSubmit()"
-              class="absolute right-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#8B5CF6] to-[#06B6D4] hover:opacity-95 active:scale-95 text-white font-semibold text-xs sm:text-sm shadow-lg shadow-violet-600/25 transition-all"
+              type="button"
+              class="absolute right-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#8B5CF6] to-[#06B6D4] hover:opacity-95 active:scale-95 text-white font-semibold text-xs sm:text-sm shadow-lg shadow-violet-600/25 transition-all disabled:cursor-wait disabled:opacity-60"
             >
-              Cari Mirip
+              Cari Anime
             </button>
           </div>
 
           <!-- Autocomplete Dropdown -->
           <div
             id="autocomplete-dropdown"
+            role="listbox"
+            aria-label="Saran judul anime"
             class="hidden absolute left-0 right-0 mt-2 rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-slate-700/90 shadow-2xl overflow-hidden max-h-80 overflow-y-auto divide-y divide-slate-800/80"
           >
             <!-- Populated dynamically via JS -->
@@ -193,24 +105,24 @@
         <!-- Quick Genre Filter Pills -->
         <div class="mt-6">
           <p class="text-xs font-medium text-slate-500 uppercase tracking-wider mb-3">Atau eksplorasi cepat berdasarkan genre:</p>
-          <div class="flex flex-wrap gap-2" id="genre-pills">
-            <button onclick="filterByGenre('All')" data-genre="All" class="genre-pill active px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-[#8B5CF6] text-white shadow-md shadow-violet-500/25 transition-all">
-              Semua Populer
+          <div class="flex flex-wrap gap-2" id="genre-pills" role="group" aria-label="Filter cepat berdasarkan genre">
+            <button type="button" data-genre="All" aria-pressed="true" class="genre-pill active px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-[#8B5CF6] text-white border border-violet-400/50 shadow-md shadow-violet-500/25 transition-all">
+              Semua Anime
             </button>
-            <button onclick="filterByGenre('Action')" data-genre="Action" class="genre-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800/80 text-slate-300 hover:bg-slate-800 hover:text-white border border-slate-700/70 transition-all">
-              ⚔️ Action
+            <button type="button" data-genre="Action" aria-pressed="false" class="genre-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800/80 text-slate-300 hover:bg-slate-800 hover:text-white border border-slate-700/70 transition-all">
+              Action
             </button>
-            <button onclick="filterByGenre('Fantasy')" data-genre="Fantasy" class="genre-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800/80 text-slate-300 hover:bg-slate-800 hover:text-white border border-slate-700/70 transition-all">
-              ✨ Fantasy
+            <button type="button" data-genre="Fantasy" aria-pressed="false" class="genre-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800/80 text-slate-300 hover:bg-slate-800 hover:text-white border border-slate-700/70 transition-all">
+              Fantasy
             </button>
-            <button onclick="filterByGenre('Slice of Life')" data-genre="Slice of Life" class="genre-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800/80 text-slate-300 hover:bg-slate-800 hover:text-white border border-slate-700/70 transition-all">
-              ☕ Slice of Life
+            <button type="button" data-genre="Slice of Life" aria-pressed="false" class="genre-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800/80 text-slate-300 hover:bg-slate-800 hover:text-white border border-slate-700/70 transition-all">
+              Slice of Life
             </button>
-            <button onclick="filterByGenre('Sci-Fi')" data-genre="Sci-Fi" class="genre-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800/80 text-slate-300 hover:bg-slate-800 hover:text-white border border-slate-700/70 transition-all">
-              🚀 Sci-Fi
+            <button type="button" data-genre="Sci-Fi" aria-pressed="false" class="genre-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800/80 text-slate-300 hover:bg-slate-800 hover:text-white border border-slate-700/70 transition-all">
+              Sci-Fi
             </button>
-            <button onclick="filterByGenre('Romance')" data-genre="Romance" class="genre-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800/80 text-slate-300 hover:bg-slate-800 hover:text-white border border-slate-700/70 transition-all">
-              💖 Romance
+            <button type="button" data-genre="Romance" aria-pressed="false" class="genre-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800/80 text-slate-300 hover:bg-slate-800 hover:text-white border border-slate-700/70 transition-all">
+              Romance
             </button>
           </div>
         </div>
@@ -219,7 +131,7 @@
       <!-- Subtle Stats Footer in Hero -->
       <div class="flex flex-wrap items-center gap-6 pt-4 border-t border-slate-800/70 text-xs text-slate-400">
         <div class="flex items-center gap-2">
-          <span class="text-cyan-400 font-bold text-sm">{{ number_format($totalCount ?? 5000) }}+</span>
+          <span class="text-cyan-400 font-bold text-sm">{{ number_format($totalCount ?? 5000) }}</span>
           <span>Dataset Bersih (Kaggle)</span>
         </div>
         <div class="flex items-center gap-2">
@@ -239,16 +151,12 @@
 
     <!-- RIGHT PANEL (40-45% Desktop Width): Angled 4-Column Alternating Marquee Poster Wall -->
     <div class="relative w-full lg:w-[42%] lg:-ml-[2%] h-[360px] sm:h-[420px] lg:h-auto overflow-hidden bg-[#0F172A] poster-wall select-none">
-      
+
       <!-- Angled 4-Column Grid Container -->
       <div class="angled-grid-wrapper absolute inset-[-18%] grid grid-cols-4 gap-3 sm:gap-4 p-2">
-        <!-- Column 1: Scrolls UP -->
         <div class="flex flex-col gap-3 sm:gap-4 marquee-up" id="marquee-col-1"></div>
-        <!-- Column 2: Scrolls DOWN -->
         <div class="flex flex-col gap-3 sm:gap-4 marquee-down" id="marquee-col-2"></div>
-        <!-- Column 3: Scrolls UP (Slightly different speed for organic feel) -->
         <div class="flex flex-col gap-3 sm:gap-4 marquee-up-slow" id="marquee-col-3"></div>
-        <!-- Column 4: Scrolls DOWN -->
         <div class="flex flex-col gap-3 sm:gap-4 marquee-down-slow" id="marquee-col-4"></div>
       </div>
 
@@ -264,67 +172,284 @@
     </div>
   </section>
 
-  <!-- ==================== MAIN RECOMMENDATION GRID SECTION ==================== -->
+  <!-- ==================== MAIN RECOMMENDATION & SEARCH SECTION ==================== -->
   <main id="recommendations-section" class="max-w-7xl mx-auto px-6 sm:px-10 py-14 sm:py-20">
-    
+
     <!-- Section Header & Active Context Banner -->
-    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
       <div>
         <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-cyan-400 mb-2">
           <span id="section-kicker">Rekomendasi Terkurasi</span>
         </div>
-        <h2 id="section-title" class="text-2xl sm:text-3xl font-bold text-white">
-          Anime Populer & Rating Tertinggi
+        <h2 id="section-title" tabindex="-1" class="text-2xl sm:text-3xl font-bold text-white outline-none">
+          Anime dengan Rating Tertinggi
         </h2>
         <p id="section-subtitle" class="text-slate-400 text-sm sm:text-base mt-1">
           Klik salah satu kartu anime untuk melihat detail lengkap atau mencari anime yang mirip dengannya.
         </p>
       </div>
 
-      <!-- Active Reference Pill (Shown when user selects a specific anime) -->
-      <div id="active-reference-box" class="hidden items-center gap-3 px-4 py-2.5 rounded-2xl bg-slate-900 border border-violet-500/40 shadow-lg shadow-violet-500/10">
-        <div class="text-xs">
-          <span class="text-slate-400 block">Berdasarkan kemiripan dengan:</span>
-          <span id="active-reference-name" class="text-white font-bold text-sm">Solo Leveling</span>
-        </div>
-        <button onclick="resetToDefault()" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors" title="Reset Filter">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+      <div class="flex flex-wrap items-center gap-3">
+        <!-- Mobile Quick Jump to Sidebar Recommendations -->
+        <a
+          id="mobile-recommendations-jump"
+          href="#recommendation-sidebar"
+          class="hidden lg:hidden items-center gap-2 px-3.5 py-2 rounded-xl bg-violet-500/15 border border-violet-500/40 text-xs font-semibold text-violet-200 hover:bg-violet-500/25 transition-colors"
+        >
+          <svg aria-hidden="true" class="w-4 h-4 text-violet-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
           </svg>
-        </button>
+          <span>Lihat Rekomendasi Match</span>
+        </a>
+
+        <!-- Active Reference Pill (Shown when split search/recommendation mode is active) -->
+        <div id="active-reference-box" role="status" class="hidden items-center gap-3 px-4 py-2.5 rounded-2xl bg-slate-900 border border-violet-500/40 shadow-lg shadow-violet-500/10">
+          <div class="text-xs">
+            <span class="text-slate-400 block">Acuan rekomendasi match:</span>
+            <span id="active-reference-name" class="text-white font-bold text-sm">Naruto</span>
+          </div>
+          <button id="reset-filter-btn" type="button" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors" title="Reset Pencarian" aria-label="Hapus anime acuan dan reset hasil">
+            <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
       </div>
     </div>
 
+    <!-- Exploration Filter Toolbar (Browse Mode: All Genres + Type + Sort) -->
+    <div id="browse-toolbar" class="relative z-20 mb-8 p-4 rounded-2xl bg-slate-900/75 border border-slate-800/90 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
+        <!-- Custom Genre Dropdown -->
+        <div class="relative" data-filter-dropdown="genre">
+          <span id="genre-dropdown-label-heading" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Genre</span>
+          <button
+            id="genre-dropdown-btn"
+            type="button"
+            data-dropdown-trigger
+            aria-haspopup="listbox"
+            aria-expanded="false"
+            aria-labelledby="genre-dropdown-label-heading genre-dropdown-value"
+            aria-controls="genre-dropdown-menu"
+            class="w-full flex items-center justify-between gap-2 rounded-xl bg-slate-950/90 border border-slate-700/80 hover:border-slate-600 px-3.5 py-2.5 text-sm text-slate-100 transition-colors text-left"
+          >
+            <span id="genre-dropdown-value" data-dropdown-label class="truncate">Semua Genre ({{ count($availableGenres ?? []) }})</span>
+            <svg aria-hidden="true" data-dropdown-chevron class="w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+          <div
+            id="genre-dropdown-menu"
+            data-dropdown-menu
+            role="listbox"
+            aria-labelledby="genre-dropdown-label-heading"
+            class="hidden absolute left-0 right-0 top-full mt-2 z-40 rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-slate-700/90 shadow-2xl shadow-black/60 max-h-64 overflow-y-auto p-1.5 space-y-0.5"
+          >
+            <button type="button" role="option" data-dropdown-option data-value="All" aria-selected="true" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-sm text-left transition-colors bg-violet-500/20 text-violet-200 font-semibold">
+              <span class="truncate">Semua Genre ({{ count($availableGenres ?? []) }})</span>
+              <svg aria-hidden="true" data-option-check class="w-4 h-4 text-violet-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </button>
+            @foreach (($availableGenres ?? []) as $genreOption)
+              <button type="button" role="option" data-dropdown-option data-value="{{ $genreOption }}" aria-selected="false" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-sm text-left transition-colors text-slate-300 hover:bg-slate-800/90 hover:text-white">
+                <span class="truncate">{{ $genreOption }}</span>
+                <svg aria-hidden="true" data-option-check class="hidden w-4 h-4 text-violet-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              </button>
+            @endforeach
+          </div>
+        </div>
+
+        <!-- Custom Type Dropdown -->
+        <div class="relative" data-filter-dropdown="type">
+          <span id="type-dropdown-label-heading" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Tipe Tayangan</span>
+          <button
+            id="type-dropdown-btn"
+            type="button"
+            data-dropdown-trigger
+            aria-haspopup="listbox"
+            aria-expanded="false"
+            aria-labelledby="type-dropdown-label-heading type-dropdown-value"
+            aria-controls="type-dropdown-menu"
+            class="w-full flex items-center justify-between gap-2 rounded-xl bg-slate-950/90 border border-slate-700/80 hover:border-slate-600 px-3.5 py-2.5 text-sm text-slate-100 transition-colors text-left"
+          >
+            <span id="type-dropdown-value" data-dropdown-label class="truncate">Semua Tipe</span>
+            <svg aria-hidden="true" data-dropdown-chevron class="w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+          <div
+            id="type-dropdown-menu"
+            data-dropdown-menu
+            role="listbox"
+            aria-labelledby="type-dropdown-label-heading"
+            class="hidden absolute left-0 right-0 top-full mt-2 z-40 rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-slate-700/90 shadow-2xl shadow-black/60 max-h-64 overflow-y-auto p-1.5 space-y-0.5"
+          >
+            <button type="button" role="option" data-dropdown-option data-value="All" aria-selected="true" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-sm text-left transition-colors bg-violet-500/20 text-violet-200 font-semibold">
+              <span class="truncate">Semua Tipe</span>
+              <svg aria-hidden="true" data-option-check class="w-4 h-4 text-violet-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </button>
+            @foreach (($availableTypes ?? []) as $typeOption)
+              <button type="button" role="option" data-dropdown-option data-value="{{ $typeOption }}" aria-selected="false" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-sm text-left transition-colors text-slate-300 hover:bg-slate-800/90 hover:text-white">
+                <span class="truncate">{{ $typeOption }}</span>
+                <svg aria-hidden="true" data-option-check class="hidden w-4 h-4 text-violet-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              </button>
+            @endforeach
+          </div>
+        </div>
+
+        <!-- Custom Sort Dropdown -->
+        <div class="relative" data-filter-dropdown="sort">
+          <span id="sort-dropdown-label-heading" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Urutkan</span>
+          <button
+            id="sort-dropdown-btn"
+            type="button"
+            data-dropdown-trigger
+            aria-haspopup="listbox"
+            aria-expanded="false"
+            aria-labelledby="sort-dropdown-label-heading sort-dropdown-value"
+            aria-controls="sort-dropdown-menu"
+            class="w-full flex items-center justify-between gap-2 rounded-xl bg-slate-950/90 border border-slate-700/80 hover:border-slate-600 px-3.5 py-2.5 text-sm text-slate-100 transition-colors text-left"
+          >
+            <span id="sort-dropdown-value" data-dropdown-label class="truncate">Rating Tertinggi</span>
+            <svg aria-hidden="true" data-dropdown-chevron class="w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+          <div
+            id="sort-dropdown-menu"
+            data-dropdown-menu
+            role="listbox"
+            aria-labelledby="sort-dropdown-label-heading"
+            class="hidden absolute left-0 right-0 top-full mt-2 z-40 rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-slate-700/90 shadow-2xl shadow-black/60 max-h-64 overflow-y-auto p-1.5 space-y-0.5"
+          >
+            <button type="button" role="option" data-dropdown-option data-value="score" aria-selected="true" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-sm text-left transition-colors bg-violet-500/20 text-violet-200 font-semibold">
+              <span class="truncate">Rating Tertinggi</span>
+              <svg aria-hidden="true" data-option-check class="w-4 h-4 text-violet-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </button>
+            <button type="button" role="option" data-dropdown-option data-value="popular" aria-selected="false" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-sm text-left transition-colors text-slate-300 hover:bg-slate-800/90 hover:text-white">
+              <span class="truncate">Paling Populer</span>
+              <svg aria-hidden="true" data-option-check class="hidden w-4 h-4 text-violet-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </button>
+            <button type="button" role="option" data-dropdown-option data-value="newest" aria-selected="false" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-sm text-left transition-colors text-slate-300 hover:bg-slate-800/90 hover:text-white">
+              <span class="truncate">Rilis Terbaru</span>
+              <svg aria-hidden="true" data-option-check class="hidden w-4 h-4 text-violet-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <button
+        id="toolbar-reset-btn"
+        type="button"
+        class="hidden px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 text-xs sm:text-sm font-medium transition-colors shrink-0"
+      >
+        Reset Filter
+      </button>
+    </div>
+
     <!-- Loading Indicator -->
-    <div id="loading-banner" class="hidden mb-8 p-4 rounded-2xl bg-slate-900/90 border border-cyan-500/30 flex items-center gap-3 text-sm text-cyan-300">
-      <svg class="w-5 h-5 animate-spin text-cyan-400" fill="none" viewBox="0 0 24 24">
+    <div id="loading-banner" role="status" aria-live="polite" aria-atomic="true" class="hidden mb-8 p-4 rounded-2xl bg-slate-900/90 border border-cyan-500/30 flex items-center gap-3 text-sm text-cyan-300">
+      <svg aria-hidden="true" class="w-5 h-5 animate-spin text-cyan-400" fill="none" viewBox="0 0 24 24">
         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
         <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
       </svg>
-      <span id="loading-text">Mencari anime di dataset lokal & Jikan API...</span>
+      <span id="loading-text">Mencari anime di dataset lokal &amp; Jikan API...</span>
     </div>
 
-    <!-- 4-Column Responsive Anime Cards Grid -->
-    <div id="anime-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-      <!-- Cards injected dynamically via JS -->
+    <!-- Inline Error Alert -->
+    <div id="error-banner" role="alert" class="hidden mb-8 p-4 rounded-2xl bg-rose-950/60 border border-rose-500/40 text-sm text-rose-200 flex items-center justify-between gap-4">
+      <span id="error-text">Terjadi kendala saat memuat data. Silakan coba lagi.</span>
+      <button id="error-dismiss-btn" type="button" class="text-xs font-semibold text-rose-200 hover:text-white underline shrink-0">
+        Tutup
+      </button>
+    </div>
+
+    <!-- Workspace Layout: Full 4-col grid in Browse mode, 2-col split (Search Results Left | Matched Recommendations Right) in Search/Match mode -->
+    <div id="results-layout" class="grid grid-cols-1 gap-8 items-start">
+      <!-- LEFT / MAIN COLUMN -->
+      <div id="search-results-column" class="min-w-0">
+        <div id="anime-grid" aria-label="Daftar anime" aria-busy="false" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <!-- Cards injected dynamically via JS -->
+        </div>
+
+        <div id="pagination-controls" class="hidden flex-col sm:flex-row items-center justify-center gap-3 pt-10">
+          <span id="pagination-status" class="text-xs text-slate-500" aria-live="polite"></span>
+          <button
+            id="load-more-btn"
+            type="button"
+            class="rounded-xl border border-cyan-500/30 bg-slate-900 px-5 py-2.5 text-sm font-semibold text-cyan-300 transition-colors hover:border-cyan-400/60 hover:bg-slate-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Muat Lebih Banyak
+          </button>
+        </div>
+      </div>
+
+      <!-- RIGHT SIDEBAR: Matched Anime Recommendations (Shown in Split Search/Match Mode) -->
+      <aside
+        id="recommendation-sidebar"
+        aria-label="Rekomendasi anime yang mirip"
+        class="hidden lg:col-span-4 lg:sticky lg:top-6 rounded-3xl bg-slate-900/90 backdrop-blur-xl border border-violet-500/30 p-5 shadow-2xl shadow-violet-950/30"
+      >
+        <div class="pb-4 mb-4 border-b border-slate-800/90">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span id="sidebar-method-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-violet-500/15 text-violet-300 border border-violet-500/30">
+              Cosine Similarity • TF-IDF
+            </span>
+            <span id="sidebar-count-badge" class="text-xs font-semibold text-cyan-300"></span>
+          </div>
+          <h3 id="sidebar-title" class="text-lg font-extrabold text-white leading-snug">
+            Rekomendasi Match
+          </h3>
+          <p id="sidebar-subtitle" class="text-xs text-slate-400 mt-1 leading-relaxed">
+            Anime lain yang paling cocok dengan pilihanmu berdasarkan genre, sinopsis, dan studio.
+          </p>
+        </div>
+
+        <!-- Sidebar Loading State -->
+        <div id="sidebar-loading" role="status" aria-live="polite" class="hidden py-10 flex flex-col items-center justify-center gap-3 text-xs text-cyan-300">
+          <svg aria-hidden="true" class="w-6 h-6 animate-spin text-cyan-400" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+          </svg>
+          <span>Menghitung anime yang paling cocok...</span>
+        </div>
+
+        <!-- Matched Recommendations Vertical List -->
+        <div id="recommendation-list" aria-busy="false" class="space-y-3 lg:max-h-[72vh] lg:overflow-y-auto pr-1">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </aside>
     </div>
   </main>
 
   <!-- ==================== FOOTER ==================== -->
   <footer class="border-t border-slate-800/80 py-8 px-6 text-center text-xs text-slate-500">
-    <p>Sistem Rekomendasi Anime <span class="text-slate-300 font-semibold">AniMatch</span> — Hybrid Dataset Bersih + TF-IDF Cosine Similarity + Integrasi Anime-Planet & Jikan API.</p>
+    <p>Sistem Rekomendasi Anime <span class="text-slate-300 font-semibold">AniMatch</span> — Hybrid Dataset Bersih + TF-IDF Cosine Similarity + Integrasi Anime-Planet &amp; Jikan API.</p>
   </footer>
 
   <!-- ==================== GLASSMORPHISM DETAIL MODAL ==================== -->
-  <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6">
+  <div id="detail-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-synopsis" aria-hidden="true" class="fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6">
     <!-- Backdrop -->
-    <div onclick="closeModal()" class="absolute inset-0 bg-slate-950/80 backdrop-blur-md transition-opacity"></div>
+    <button type="button" data-modal-close class="absolute inset-0 bg-slate-950/80 backdrop-blur-md transition-opacity" aria-label="Tutup detail anime"></button>
 
     <!-- Modal Card -->
-    <div class="relative z-10 w-full max-w-3xl rounded-3xl bg-slate-900/90 backdrop-blur-2xl border border-slate-700/80 shadow-2xl overflow-hidden animate-[fadeIn_0.2s_ease-out]">
+    <div id="modal-panel" tabindex="-1" class="relative z-10 max-h-[calc(100dvh-2rem)] w-full max-w-3xl overflow-y-auto rounded-3xl bg-slate-900/90 backdrop-blur-2xl border border-slate-700/80 shadow-2xl animate-[fadeIn_0.2s_ease-out]">
       <!-- Close Button -->
-      <button onclick="closeModal()" class="absolute top-4 right-4 z-20 w-9 h-9 rounded-full bg-slate-950/70 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700/70 flex items-center justify-center transition-colors">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <button id="modal-close-btn" type="button" data-modal-close class="absolute top-4 right-4 z-20 w-9 h-9 rounded-full bg-slate-950/70 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700/70 flex items-center justify-center transition-colors" aria-label="Tutup detail anime">
+        <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
         </svg>
       </button>
@@ -342,13 +467,19 @@
             <!-- Badges Row -->
             <div class="flex flex-wrap items-center gap-2 mb-3">
               <span id="modal-match-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
-                98% Match
+                Dataset Lokal
               </span>
-              <span id="modal-score-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                ★ 8.75
+              <span id="modal-score-badge" class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                <svg aria-hidden="true" class="w-3.5 h-3.5 fill-current" viewBox="0 0 20 20">
+                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                </svg>
+                <span id="modal-score-value">8.75</span>
               </span>
               <span id="modal-year-badge" class="px-2.5 py-1 rounded-full text-xs font-medium bg-slate-800 text-slate-300">
-                2024
+                Tahun N/A
+              </span>
+              <span id="modal-type-badge" class="hidden px-2.5 py-1 rounded-full text-xs font-medium bg-slate-800 text-slate-300">
+                TV
               </span>
             </div>
 
@@ -364,7 +495,7 @@
               </div>
               <div>
                 <span class="text-slate-500 block">Jumlah Episode</span>
-                <span id="modal-episodes" class="text-slate-200 font-semibold">12 Episode</span>
+                <span id="modal-episodes" class="text-slate-200 font-semibold">Episode tidak tersedia</span>
               </div>
             </div>
 
@@ -378,20 +509,33 @@
           </div>
 
           <!-- Action Buttons -->
-          <div class="flex flex-col sm:flex-row gap-3 pt-4 border-t border-slate-800">
-            <button id="modal-find-similar-btn" class="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-[#8B5CF6] to-[#06B6D4] hover:opacity-95 active:scale-[0.99] text-white font-bold text-xs sm:text-sm shadow-lg shadow-violet-600/25 transition-all flex items-center justify-center gap-2">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-4 border-t border-slate-800">
+            <button id="modal-find-similar-btn" type="button" class="sm:col-span-2 py-3 px-4 rounded-xl bg-gradient-to-r from-[#8B5CF6] to-[#06B6D4] hover:opacity-95 active:scale-[0.99] text-white font-bold text-xs sm:text-sm shadow-lg shadow-violet-600/25 transition-all flex items-center justify-center gap-2">
+              <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
               </svg>
-              <span>Cari yang Mirip Ini</span>
+              <span>Tampilkan Rekomendasi Mirip Ini</span>
             </button>
-            <a id="modal-samehadaku-btn" href="#" target="_blank" rel="noopener noreferrer" class="py-3 px-4 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:opacity-95 text-white font-bold text-xs sm:text-sm shadow-lg shadow-red-600/30 transition-all flex items-center justify-center gap-2">
-              <span>🎬 Nonton di Samehadaku</span>
+            <a id="modal-samehadaku-btn" href="#" target="_blank" rel="noopener noreferrer" class="py-2.5 px-4 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:opacity-95 text-white font-bold text-xs sm:text-sm shadow-lg shadow-red-600/30 transition-all flex items-center justify-center gap-2">
+              <svg aria-hidden="true" class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z" />
+              </svg>
+              <span>Nonton di Samehadaku</span>
             </a>
-            <a id="modal-anime-planet-btn" href="#" target="_blank" rel="noopener noreferrer" class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 hover:text-white border border-cyan-500/30 font-semibold text-xs sm:text-sm transition-colors flex items-center justify-center gap-2">
-              <span>🪐 Info Planet</span>
+            <a id="modal-anime-planet-btn" href="#" target="_blank" rel="noopener noreferrer" class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 hover:text-white border border-cyan-500/30 font-semibold text-xs sm:text-sm transition-colors flex items-center justify-center gap-2">
+              <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+              </svg>
+              <span>Info Anime-Planet</span>
             </a>
-            <button onclick="closeModal()" class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs sm:text-sm transition-colors">
+            <a id="modal-trailer-btn" href="#" target="_blank" rel="noopener noreferrer" class="hidden py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 hover:text-white border border-amber-500/30 font-semibold text-xs sm:text-sm transition-colors items-center justify-center gap-2">
+              <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>Tonton Trailer</span>
+            </a>
+            <button type="button" data-modal-close class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs sm:text-sm transition-colors">
               Tutup
             </button>
           </div>
@@ -400,505 +544,19 @@
     </div>
   </div>
 
-  <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
-  <script>
-    // Injected from Laravel Controller (Top anime from clean Kaggle dataset with recommendations)
-    const INITIAL_ANIME = @json($topAnime ?? []);
-
-    // Fallback static dataset in case backend is empty
-    const FALLBACK_DATASET = [
-      {
-        id: 52991,
-        title: "Frieren: Beyond Journey's End",
-        name: "Frieren: Beyond Journey's End",
-        year: 2023,
-        score: 9.33,
-        studio: "Madhouse",
-        episodes: "28 Episode",
-        genres: ["Adventure", "Drama", "Fantasy"],
-        image: "https://cdn.myanimelist.net/images/anime/1015/138006l.jpg",
-        anime_planet_url: "https://www.anime-planet.com/anime/all?name=Frieren%3A+Beyond+Journey%27s+End",
-        synopsis: "Setelah mengalahkan Raja Iblis bersama kelompok pahlawannya, penyihir elf Frieren yang berumur panjang memulai perjalanan baru untuk memahami arti kehidupan manusia dan kenangan bersama rekan-rekannya."
-      }
-    ];
-
-    const ANIME_DATASET = INITIAL_ANIME && INITIAL_ANIME.length > 0 ? INITIAL_ANIME : FALLBACK_DATASET;
-
-    // Helper function to generate stylish SVG fallback cover if image fails
-    function createFallbackCover(title, color1 = '#8B5CF6', color2 = '#06B6D4') {
-      const safeTitle = (title || 'Anime').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      const svg = `
-        <svg xmlns="http://www.w3.org/2000/svg" width="400" height="600" viewBox="0 0 400 600">
-          <defs>
-            <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="${color1}" stop-opacity="0.85"/>
-              <stop offset="100%" stop-color="${color2}" stop-opacity="0.9"/>
-            </linearGradient>
-          </defs>
-          <rect width="400" height="600" fill="#0F172A"/>
-          <rect width="400" height="600" fill="url(#g)" opacity="0.35"/>
-          <circle cx="320" cy="100" r="120" fill="${color1}" opacity="0.25"/>
-          <circle cx="80" cy="500" r="140" fill="${color2}" opacity="0.2"/>
-          <rect x="28" y="28" width="344" height="544" rx="20" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="2"/>
-          <text x="50%" y="48%" dominant-baseline="middle" text-anchor="middle" fill="#F8FAFC" font-family="Inter, sans-serif" font-weight="800" font-size="24">${safeTitle.slice(0, 20)}</text>
-          <text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" fill="#94A3B8" font-family="Inter, sans-serif" font-weight="600" font-size="14">ANIMATCH COVER</text>
-        </svg>
-      `;
-      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
-    }
-
-    // State Management
-    let currentDisplayedList = [];
-    let currentReferenceAnime = null;
-
-    // ==================== 1. POPULATE ANGLED 4-COLUMN POSTER WALL ====================
-    function initPosterWall() {
-      const columns = [
-        document.getElementById('marquee-col-1'),
-        document.getElementById('marquee-col-2'),
-        document.getElementById('marquee-col-3'),
-        document.getElementById('marquee-col-4')
-      ];
-
-      const pool = ANIME_DATASET.length >= 16 ? ANIME_DATASET : [...ANIME_DATASET, ...ANIME_DATASET, ...ANIME_DATASET];
-
-      columns.forEach((colEl, colIdx) => {
-        const slice = pool.slice(colIdx * 4, colIdx * 4 + 4);
-        const loopItems = [...slice, ...slice];
-
-        colEl.innerHTML = loopItems.map(anime => {
-          const title = anime.title || anime.name;
-          const fallback = createFallbackCover(title);
-          return `
-            <div onclick="openModalById(${anime.id})" class="cursor-pointer group relative rounded-2xl overflow-hidden aspect-[2/3] bg-slate-900 border border-slate-800/90 shadow-xl">
-              <img
-                src="${anime.image}"
-                alt="${title}"
-                loading="lazy"
-                onerror="this.onerror=null; this.src='${fallback}';"
-                class="w-full h-full object-cover opacity-85 group-hover:opacity-100 group-hover:scale-105 transition-all duration-300"
-              />
-              <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-transparent to-transparent opacity-80"></div>
-              <div class="absolute bottom-2 left-2 right-2">
-                <p class="text-[11px] font-bold text-white truncate">${title}</p>
-                <span class="text-[10px] text-cyan-300 font-semibold">★ ${anime.score}</span>
-              </div>
-            </div>
-          `;
-        }).join('');
-      });
-    }
-
-    // ==================== 2. RECOMMENDATION ENGINE (ML PRECOMPUTED + CLIENT-SIDE SIMILARITY) ====================
-    async function recommendSimilarTo(animeObj) {
-      currentReferenceAnime = animeObj;
-
-      document.querySelectorAll('.genre-pill').forEach(btn => {
-        btn.classList.remove('bg-[#8B5CF6]', 'text-white', 'shadow-md', 'shadow-violet-500/25');
-        btn.classList.add('bg-slate-800/80', 'text-slate-300');
-      });
-
-      const animeTitle = animeObj.title || animeObj.name;
-
-      // Update UI Headers
-      document.getElementById('section-kicker').textContent = 'Hasil Analisis Content-Based Filtering (Cosine Similarity)';
-      document.getElementById('section-title').textContent = `Rekomendasi Mirip "${animeTitle}"`;
-      document.getElementById('section-subtitle').textContent = `Dihitung berdasarkan kemiripan genre, tema cerita sinopsis, dan studio.`;
-
-      const refBox = document.getElementById('active-reference-box');
-      refBox.classList.remove('hidden');
-      refBox.classList.add('flex');
-      document.getElementById('active-reference-name').textContent = animeTitle;
-
-      // 1. Coba ambil rekomendasi Cosine Similarity precomputed dari API backend Laravel
-      try {
-        const res = await fetch(`/api/anime/${animeObj.id}/recommendations`);
-        if (res.ok) {
-          const data = await res.json();
-          if (data.recommendations && data.recommendations.length > 0) {
-            renderAnimeGrid(data.recommendations);
-            document.getElementById('recommendations-section').scrollIntoView({ behavior: 'smooth' });
-            return;
-          }
-        }
-      } catch (err) {
-        console.warn('Backend recommendation error, falling back to client-side:', err);
-      }
-
-      // 2. Client-side fallback similarity
-      const recommendations = ANIME_DATASET
-        .filter(item => item.id !== animeObj.id)
-        .map(item => {
-          const sharedGenres = (item.genres || []).filter(g => (animeObj.genres || []).includes(g)).length;
-          const unionGenres = new Set([...(animeObj.genres || []), ...(item.genres || [])]).size;
-          const genreScore = unionGenres > 0 ? sharedGenres / unionGenres : 0;
-          const studioBonus = (item.studio && animeObj.studio && item.studio === animeObj.studio) ? 0.15 : 0;
-          const matchScore = Math.min(98, Math.max(70, Math.round(68 + (genreScore * 0.7 + studioBonus) * 30)));
-          return { ...item, matchScore };
-        })
-        .sort((a, b) => b.matchScore - a.matchScore || b.score - a.score)
-        .slice(0, 12);
-
-      renderAnimeGrid(recommendations);
-      document.getElementById('recommendations-section').scrollIntoView({ behavior: 'smooth' });
-    }
-
-    // ==================== 3. RENDER RECOMMENDATION CARDS GRID ====================
-    function renderAnimeGrid(list) {
-      currentDisplayedList = list;
-      const grid = document.getElementById('anime-grid');
-
-      if (!list || list.length === 0) {
-        grid.innerHTML = `
-          <div class="col-span-full text-center py-16 bg-slate-900/50 rounded-3xl border border-slate-800">
-            <p class="text-slate-400 text-base">Tidak ada anime yang cocok ditemukan. Coba kata kunci lain!</p>
-          </div>
-        `;
-        return;
-      }
-
-      grid.innerHTML = list.map((anime, index) => {
-        const title = anime.title || anime.name;
-        const fallback = createFallbackCover(title);
-        const matchPct = anime.matchScore || Math.min(97, Math.round(anime.score * 10.6));
-        const genreTags = (anime.genres || []).slice(0, 3).map(g =>
-          `<span class="px-2.5 py-0.5 rounded-lg text-[11px] font-medium bg-slate-800/90 text-slate-300 border border-slate-700/70">${g}</span>`
-        ).join('');
-        const cleanQuery = (title || '').replace(/[:!?"]/g, '').trim();
-        const samehadakuUrl = anime.samehadaku_url || `https://v2.samehadaku.how/?s=${encodeURIComponent(cleanQuery)}`;
-        const apUrl = anime.anime_planet_url || `https://www.anime-planet.com/anime/all?name=${encodeURIComponent(title)}`;
-
-        return `
-          <article
-            onclick="openModalByIndex(${index})"
-            class="anime-card cursor-pointer group rounded-2xl bg-slate-900/90 border border-slate-800/90 overflow-hidden flex flex-col justify-between"
-          >
-            <!-- Cover Poster 2:3 -->
-            <div class="relative aspect-[2/3] w-full overflow-hidden bg-slate-950">
-              <img
-                src="${anime.image}"
-                alt="${title}"
-                loading="lazy"
-                onerror="this.onerror=null; this.src='${fallback}';"
-                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-              />
-              <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent opacity-90"></div>
-
-              <!-- Top-Left Similarity Match Badge -->
-              <div class="absolute top-3 left-3 px-2.5 py-1 rounded-xl bg-slate-950/85 backdrop-blur-md border border-cyan-500/40 text-cyan-300 text-xs font-bold shadow-lg">
-                ${matchPct}% Match
-              </div>
-
-              <!-- Top-Right MAL Score Badge -->
-              <div class="absolute top-3 right-3 px-2.5 py-1 rounded-xl bg-slate-950/85 backdrop-blur-md border border-amber-500/40 text-amber-300 text-xs font-bold shadow-lg">
-                ★ ${anime.score ? Number(anime.score).toFixed(2) : 'N/A'}
-              </div>
-
-              <!-- Bottom Overlay Info -->
-              <div class="absolute bottom-3 left-3.5 right-3.5">
-                <span class="text-[11px] font-medium text-violet-300 block mb-0.5">${anime.studio || anime.studios || 'Anime Series'} • ${anime.year || ''}</span>
-                <h3 class="text-base sm:text-lg font-bold text-white leading-snug line-clamp-2 group-hover:text-cyan-300 transition-colors">
-                  ${title}
-                </h3>
-              </div>
-            </div>
-
-            <!-- Card Footer: Genre Pills + Watch & Info Links -->
-            <div class="p-3 bg-slate-900/95 flex items-center justify-between gap-2 border-t border-slate-800/70">
-              <div class="flex flex-wrap gap-1">
-                ${genreTags}
-              </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <a
-                  href="${samehadakuUrl}"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onclick="event.stopPropagation();"
-                  title="Nonton Streaming Sub Indo di Samehadaku"
-                  class="text-[11px] font-bold text-rose-300 hover:text-white bg-rose-950/80 hover:bg-rose-900 px-2 py-1 rounded-lg border border-rose-800/60 transition-colors"
-                >
-                  🎬 Nonton
-                </a>
-                <a
-                  href="${apUrl}"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onclick="event.stopPropagation();"
-                  title="Buka Info di Anime-Planet"
-                  class="text-[11px] font-medium text-cyan-400 hover:text-cyan-300 bg-cyan-950/60 px-1.5 py-1 rounded-lg border border-cyan-800/40 transition-colors"
-                >
-                  🪐 Info
-                </a>
-              </div>
-            </div>
-          </article>
-        `;
-      }).join('');
-    }
-
-    // ==================== 4. SEARCH & AUTOCOMPLETE (LOCAL DATASET + JIKAN API FALLBACK) ====================
-    const searchInput = document.getElementById('anime-search-input');
-    const dropdown = document.getElementById('autocomplete-dropdown');
-    let searchTimeout = null;
-
-    searchInput.addEventListener('input', (e) => {
-      const query = e.target.value.trim();
-      if (!query) {
-        dropdown.classList.add('hidden');
-        return;
-      }
-
-      clearTimeout(searchTimeout);
-      searchTimeout = setTimeout(async () => {
-        // Cari di server Laravel (5000 preprocessed dataset)
-        try {
-          const res = await fetch(`/api/anime/search?q=${encodeURIComponent(query)}`);
-          if (res.ok) {
-            const matches = await res.json();
-            if (matches.length > 0) {
-              dropdown.innerHTML = matches.map(anime => {
-                const title = anime.title || anime.name;
-                const fallback = createFallbackCover(title);
-                const genresText = (anime.genres || []).join(', ');
-                return `
-                  <div onclick="selectAnimeObject(${JSON.stringify(anime).replace(/"/g, '&quot;')})" class="flex items-center gap-3.5 p-3 hover:bg-slate-800/90 cursor-pointer transition-colors">
-                    <img
-                      src="${anime.image}"
-                      alt="${title}"
-                      onerror="this.onerror=null; this.src='${fallback}';"
-                      class="w-10 h-14 object-cover rounded-lg shrink-0 bg-slate-950"
-                    />
-                    <div class="min-w-0 flex-1">
-                      <p class="text-sm font-bold text-white truncate">${title}</p>
-                      <p class="text-xs text-slate-400 truncate">${anime.year || ''} • ${genresText}</p>
-                    </div>
-                    <span class="text-xs font-bold text-amber-300 shrink-0">★ ${anime.score}</span>
-                  </div>
-                `;
-              }).join('');
-              dropdown.classList.remove('hidden');
-              return;
-            }
-          }
-        } catch (err) {
-          console.warn('Local search error:', err);
-        }
-
-        // Jika tidak ditemukan di dataset lokal, tampilkan opsi cari ke Jikan API MyAnimeList
-        dropdown.innerHTML = `
-          <div onclick="handleSearchSubmit()" class="p-3.5 hover:bg-slate-800/90 cursor-pointer text-xs text-cyan-300 flex items-center justify-between">
-            <span>Cari "<strong>${e.target.value}</strong>" langsung via Jikan API (MyAnimeList)</span>
-            <span>↵ Enter</span>
-          </div>
-        `;
-        dropdown.classList.remove('hidden');
-      }, 250);
-    });
-
-    searchInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        dropdown.classList.add('hidden');
-        handleSearchSubmit();
-      }
-    });
-
-    document.addEventListener('click', (e) => {
-      if (!document.getElementById('search-container').contains(e.target)) {
-        dropdown.classList.add('hidden');
-      }
-    });
-
-    function selectAnimeObject(anime) {
-      const title = anime.title || anime.name;
-      searchInput.value = title;
-      dropdown.classList.add('hidden');
-      recommendSimilarTo(anime);
-    }
-
-    async function handleSearchSubmit() {
-      const query = searchInput.value.trim();
-      dropdown.classList.add('hidden');
-      if (!query) return;
-
-      const loadingBanner = document.getElementById('loading-banner');
-      const loadingText = document.getElementById('loading-text');
-      loadingBanner.classList.remove('hidden');
-      loadingText.textContent = `Mencari "${query}" di dataset & Jikan API...`;
-      document.getElementById('recommendations-section').scrollIntoView({ behavior: 'smooth' });
-
-      // 1. Cek dataset lokal Laravel dulu
-      try {
-        const localRes = await fetch(`/api/anime/search?q=${encodeURIComponent(query)}`);
-        if (localRes.ok) {
-          const localData = await localRes.json();
-          if (localData.length > 0) {
-            loadingBanner.classList.add('hidden');
-            recommendSimilarTo(localData[0]);
-            return;
-          }
-        }
-      } catch (err) {
-        console.warn('Search local fallback:', err);
-      }
-
-      // 2. Fallback ke Jikan API v4 jika belum ada di dataset lokal
-      try {
-        loadingText.textContent = `Mengambil data visual & anime terbaru dari Jikan API (MyAnimeList)...`;
-        const res = await fetch(`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(query)}&limit=8&sfw=true`);
-        const json = await res.json();
-        const apiData = (json.data || []).map((item, idx) => {
-          const title = item.title_english || item.title;
-          return {
-            id: item.mal_id,
-            title: title,
-            name: title,
-            year: item.year || (item.aired?.prop?.from?.year) || 2024,
-            score: item.score || 8.0,
-            studio: item.studios?.[0]?.name || 'Studio Jepang',
-            episodes: item.episodes ? `${item.episodes} Episode` : 'Ongoing / Movie',
-            genres: (item.genres || []).map(g => g.name).slice(0, 3),
-            image: item.images?.jpg?.large_image_url || item.images?.jpg?.image_url || '',
-            synopsis: item.synopsis || 'Sinopsis tidak tersedia untuk judul ini.',
-            anime_planet_url: `https://www.anime-planet.com/anime/all?name=${encodeURIComponent(title)}`,
-            samehadaku_url: `https://v2.samehadaku.how/?s=${encodeURIComponent(title.replace(/[:!?"]/g, '').trim())}`,
-            matchScore: Math.max(75, 96 - idx * 3)
-          };
-        });
-
-        document.getElementById('section-kicker').textContent = 'Live Fetch • Jikan API v4';
-        document.getElementById('section-title').textContent = `Hasil Pencarian untuk "${query}"`;
-        document.getElementById('section-subtitle').textContent = 'Data ditarik secara dinamis dari MyAnimeList melalui Jikan API.';
-        document.getElementById('active-reference-box').classList.add('hidden');
-
-        renderAnimeGrid(apiData);
-      } catch (err) {
-        console.error('Jikan API Error:', err);
-      } finally {
-        loadingBanner.classList.add('hidden');
-      }
-    }
-
-    // ==================== 5. GENRE PILLS & RESET ====================
-    function filterByGenre(genre) {
-      currentReferenceAnime = null;
-      document.getElementById('active-reference-box').classList.add('hidden');
-
-      document.querySelectorAll('.genre-pill').forEach(btn => {
-        if (btn.dataset.genre === genre) {
-          btn.classList.remove('bg-slate-800/80', 'text-slate-300');
-          btn.classList.add('bg-[#8B5CF6]', 'text-white', 'shadow-md', 'shadow-violet-500/25');
-        } else {
-          btn.classList.remove('bg-[#8B5CF6]', 'text-white', 'shadow-md', 'shadow-violet-500/25');
-          btn.classList.add('bg-slate-800/80', 'text-slate-300');
-        }
-      });
-
-      if (genre === 'All') {
-        document.getElementById('section-kicker').textContent = 'Rekomendasi Terkurasi';
-        document.getElementById('section-title').textContent = 'Anime Populer & Rating Tertinggi';
-        document.getElementById('section-subtitle').textContent = 'Klik salah satu kartu anime untuk melihat detail lengkap atau mencari anime yang mirip dengannya.';
-        const sorted = [...ANIME_DATASET].sort((a, b) => b.score - a.score).slice(0, 16);
-        renderAnimeGrid(sorted);
-      } else {
-        document.getElementById('section-kicker').textContent = `Filter Genre • ${genre}`;
-        document.getElementById('section-title').textContent = `Anime Terbaik Genre ${genre}`;
-        document.getElementById('section-subtitle').textContent = `Menampilkan pilihan anime dengan elemen ${genre} paling menonjol.`;
-        const filtered = ANIME_DATASET
-          .filter(a => (a.genres || []).some(g => g.toLowerCase() === genre.toLowerCase()))
-          .sort((a, b) => b.score - a.score);
-        renderAnimeGrid(filtered);
-      }
-
-      document.getElementById('recommendations-section').scrollIntoView({ behavior: 'smooth' });
-    }
-
-    function resetToDefault() {
-      searchInput.value = '';
-      filterByGenre('All');
-    }
-
-    function pickRandomAnime() {
-      const random = ANIME_DATASET[Math.floor(Math.random() * ANIME_DATASET.length)];
-      searchInput.value = random.title || random.name;
-      recommendSimilarTo(random);
-    }
-
-    // ==================== 6. GLASSMORPHISM DETAIL MODAL ====================
-    function openModalByIndex(idx) {
-      const anime = currentDisplayedList[idx];
-      if (anime) showModal(anime);
-    }
-
-    function openModalById(id) {
-      const anime = ANIME_DATASET.find(a => Number(a.id) === Number(id));
-      if (anime) showModal(anime);
-    }
-
-    function showModal(anime) {
-      const modal = document.getElementById('detail-modal');
-      const title = anime.title || anime.name;
-      const fallback = createFallbackCover(title);
-      const matchPct = anime.matchScore || Math.min(97, Math.round(anime.score * 10.6));
-
-      const posterEl = document.getElementById('modal-poster');
-      posterEl.onerror = function() { this.onerror = null; this.src = fallback; };
-      posterEl.src = anime.image;
-
-      document.getElementById('modal-match-badge').textContent = `${matchPct}% Match`;
-      document.getElementById('modal-score-badge').textContent = `★ ${anime.score ? Number(anime.score).toFixed(2) : 'N/A'}`;
-      document.getElementById('modal-year-badge').textContent = anime.year || '2024';
-      document.getElementById('modal-title').textContent = title;
-      document.getElementById('modal-studio').textContent = anime.studio || anime.studios || 'Studio Jepang';
-      document.getElementById('modal-episodes').textContent = anime.episodes || '12 Episode';
-      document.getElementById('modal-synopsis').textContent = anime.synopsis || 'Sinopsis belum tersedia.';
-
-      document.getElementById('modal-genres').innerHTML = (anime.genres || []).map(g =>
-        `<span class="px-3 py-1 rounded-xl text-xs font-semibold bg-violet-500/15 text-violet-300 border border-violet-500/30">${g}</span>`
-      ).join('');
-
-      // Update Tautan Streaming Samehadaku & Info Anime-Planet
-      const cleanTitleQuery = (title || '').replace(/[:!?"]/g, '').trim();
-      const samehadakuBtn = document.getElementById('modal-samehadaku-btn');
-      if (samehadakuBtn) {
-        samehadakuBtn.href = anime.samehadaku_url || `https://v2.samehadaku.how/?s=${encodeURIComponent(cleanTitleQuery)}`;
-      }
-
-      const apBtn = document.getElementById('modal-anime-planet-btn');
-      if (apBtn) {
-        apBtn.href = anime.anime_planet_url || `https://www.anime-planet.com/anime/all?name=${encodeURIComponent(title)}`;
-      }
-
-      // Action Button: Cari yang mirip ini
-      const findBtn = document.getElementById('modal-find-similar-btn');
-      findBtn.onclick = () => {
-        closeModal();
-        searchInput.value = title;
-        recommendSimilarTo(anime);
-      };
-
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      document.body.style.overflow = 'hidden';
-    }
-
-    function closeModal() {
-      const modal = document.getElementById('detail-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-      document.body.style.overflow = '';
-    }
-
-    // Close modal with Escape key
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeModal();
-    });
-
-    // Initialize App on Load
-    window.addEventListener('DOMContentLoaded', () => {
-      initPosterWall();
-      const initialPopular = [...ANIME_DATASET].sort((a, b) => b.score - a.score).slice(0, 16);
-      renderAnimeGrid(initialPopular);
-    });
-  </script>
+  <!-- Bootstrap data is JSON only; application logic is bundled by Vite. -->
+  <script id="anime-bootstrap" type="application/json">{!! Js::encode([
+    'anime' => $topAnime ?? [],
+    'initialBrowse' => $initialBrowse ?? null,
+    'externalLinks' => config('anime.external_links', []),
+    'routes' => [
+      'search' => route('anime.search', absolute: false),
+      'externalSearch' => route('anime.external-search', absolute: false),
+      'browse' => route('anime.browse', absolute: false),
+      'random' => route('anime.random', absolute: false),
+      'recommendations' => route('anime.recommendations', ['id' => '__ANIME_ID__'], absolute: false),
+      'recommendationsByGenres' => route('anime.recommendations.by-genres', absolute: false),
+    ],
+  ]) !!}</script>
 </body>
 </html>

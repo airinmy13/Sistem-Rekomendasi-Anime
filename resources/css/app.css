@@ -7,3 +7,135 @@
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
+
+html {
+    color-scheme: dark;
+}
+
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #0f172a;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #1e293b;
+    border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #8b5cf6;
+}
+
+@keyframes scroll-up {
+    from {
+        transform: translateY(0%);
+    }
+
+    to {
+        transform: translateY(-50%);
+    }
+}
+
+@keyframes scroll-down {
+    from {
+        transform: translateY(-50%);
+    }
+
+    to {
+        transform: translateY(0%);
+    }
+}
+
+.marquee-up {
+    animation: scroll-up 34s linear infinite;
+}
+
+.marquee-down {
+    animation: scroll-down 38s linear infinite;
+}
+
+.marquee-up-slow {
+    animation: scroll-up 42s linear infinite;
+}
+
+.marquee-down-slow {
+    animation: scroll-down 36s linear infinite;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.poster-wall:hover .marquee-up,
+.poster-wall:hover .marquee-down,
+.poster-wall:hover .marquee-up-slow,
+.poster-wall:hover .marquee-down-slow,
+.poster-wall:focus-within .marquee-up,
+.poster-wall:focus-within .marquee-down,
+.poster-wall:focus-within .marquee-up-slow,
+.poster-wall:focus-within .marquee-down-slow {
+    animation-play-state: paused;
+}
+
+.angled-grid-wrapper {
+    transform: rotate(-13deg) scale(1.18);
+    transform-origin: center center;
+}
+
+.mask-fade-left {
+    background: linear-gradient(90deg, #0f172a 0%, rgb(15 23 42 / 85%) 22%, rgb(15 23 42 / 15%) 65%, transparent 100%);
+}
+
+.mask-fade-vertical {
+    background: linear-gradient(180deg, #0f172a 0%, transparent 18%, transparent 80%, #0f172a 100%);
+}
+
+.anime-card {
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+}
+
+.anime-card:hover,
+.anime-card:focus-within {
+    transform: translateY(-6px) scale(1.02);
+    border-color: rgb(139 92 246 / 55%);
+    box-shadow: 0 20px 35px -10px rgb(139 92 246 / 28%), 0 0 20px -5px rgb(6 182 212 / 20%);
+}
+
+:focus-visible {
+    outline: 3px solid #22d3ee;
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+
+    .marquee-up,
+    .marquee-down,
+    .marquee-up-slow,
+    .marquee-down-slow {
+        animation: none;
+    }
+
+    .anime-card:hover,
+    .anime-card:focus-within {
+        transform: none;
+    }
+}
