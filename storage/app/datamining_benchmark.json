@@ -1,0 +1,223 @@
+{
+  "generated_at": "2026-12-07 22:51:14",
+  "evaluation_k": 12,
+  "comparison_k": 8,
+  "eda": {
+    "total_anime": 5000,
+    "avg_score": 7.21,
+    "median_score": 7.25,
+    "unique_genres": 19,
+    "unique_studios": 588,
+    "top_genres": [
+      {
+        "name": "Action",
+        "count": 2041
+      },
+      {
+        "name": "Comedy",
+        "count": 1936
+      },
+      {
+        "name": "Fantasy",
+        "count": 1420
+      },
+      {
+        "name": "Romance",
+        "count": 1105
+      },
+      {
+        "name": "Drama",
+        "count": 1078
+      },
+      {
+        "name": "Adventure",
+        "count": 1063
+      },
+      {
+        "name": "Sci-Fi",
+        "count": 923
+      },
+      {
+        "name": "Supernatural",
+        "count": 626
+      },
+      {
+        "name": "Ecchi",
+        "count": 491
+      },
+      {
+        "name": "Mystery",
+        "count": 468
+      },
+      {
+        "name": "Suspense",
+        "count": 279
+      },
+      {
+        "name": "Slice of Life",
+        "count": 252
+      }
+    ],
+    "type_distribution": [
+      {
+        "name": "TV",
+        "count": 2925
+      },
+      {
+        "name": "Movie",
+        "count": 700
+      },
+      {
+        "name": "OVA",
+        "count": 563
+      },
+      {
+        "name": "Special",
+        "count": 375
+      },
+      {
+        "name": "ONA",
+        "count": 291
+      },
+      {
+        "name": "TV Special",
+        "count": 146
+      }
+    ],
+    "score_distribution": [
+      {
+        "bucket": "< 5.5",
+        "count": 83
+      },
+      {
+        "bucket": "5.5 - 6.5",
+        "count": 622
+      },
+      {
+        "bucket": "6.5 - 7.0",
+        "count": 1058
+      },
+      {
+        "bucket": "7.0 - 7.5",
+        "count": 1546
+      },
+      {
+        "bucket": "7.5 - 8.0",
+        "count": 1065
+      },
+      {
+        "bucket": "8.0 - 8.5",
+        "count": 488
+      },
+      {
+        "bucket": "8.5+",
+        "count": 138
+      }
+    ],
+    "era_distribution": [
+      {
+        "era": "< 1990",
+        "count": 102
+      },
+      {
+        "era": "1990-an",
+        "count": 251
+      },
+      {
+        "era": "2000-an",
+        "count": 1117
+      },
+      {
+        "era": "2010-an",
+        "count": 2423
+      },
+      {
+        "era": "2020+",
+        "count": 1107
+      }
+    ]
+  },
+  "algorithms": [
+    {
+      "key": "tfidf_cosine",
+      "name": "Multi-Feature TF-IDF + Cosine",
+      "short_name": "TF-IDF + Cosine",
+      "role": "Model Utama AniMatch",
+      "paradigm": "Content-Based Filtering + Franchise Deduplication",
+      "description": "Menggabungkan vektor TF-IDF terpisah untuk Genre (52%), Sinopsis n-gram 1-2 (36%), dan Metadata Studio/Tipe/Rating (12%) dengan Cosine Similarity, re-ranking kualitas, serta deduplikasi franchise.",
+      "formula": "cos(A, B) = (A · B) / (||A|| ||B||)",
+      "metrics": {
+        "avg_genre_precision": 91.73,
+        "avg_synopsis_coherence": 3.92,
+        "catalog_coverage": 85.64,
+        "intra_list_diversity": 33.52,
+        "avg_score_quality": 7.49,
+        "same_franchise_rate": 0.0,
+        "avg_match_score": 66.54,
+        "compute_time_seconds": 5.01,
+        "feature_dimensions": 12440
+      }
+    },
+    {
+      "key": "knn_euclidean",
+      "name": "KNN (Euclidean Distance L2)",
+      "short_name": "KNN Euclidean",
+      "role": "Pembanding Berbasis Jarak",
+      "paradigm": "Instance-Based Learning (L2 Distance)",
+      "description": "Mencari tetangga terdekat berbasis jarak Euclidean pada ruang fitur TF-IDF penuh tanpa deduplikasi franchise, mengonversi jarak menjadi skor kemiripan 1 / (1 + d).",
+      "formula": "sim(A, B) = 1 / (1 + ||A - B||_2)",
+      "metrics": {
+        "avg_genre_precision": 93.93,
+        "avg_synopsis_coherence": 6.43,
+        "catalog_coverage": 98.74,
+        "intra_list_diversity": 30.68,
+        "avg_score_quality": 7.26,
+        "same_franchise_rate": 13.54,
+        "avg_match_score": 56.17,
+        "compute_time_seconds": 1.93,
+        "feature_dimensions": 12440
+      }
+    },
+    {
+      "key": "lsa_svd",
+      "name": "LSA (TruncatedSVD 100D)",
+      "short_name": "LSA (SVD 100D)",
+      "role": "Reduksi Dimensi Laten",
+      "paradigm": "Matrix Factorization / Latent Semantic Analysis",
+      "description": "Mereduksi 12,440 fitur TF-IDF menjadi 100 topik laten melalui Singular Value Decomposition (menjelaskan 66.33% varians) untuk menangkap hubungan semantik implisit.",
+      "formula": "X ≈ U_k Σ_k V_k^T ; cos(u_i, u_j)",
+      "metrics": {
+        "avg_genre_precision": 94.92,
+        "avg_synopsis_coherence": 5.06,
+        "catalog_coverage": 95.5,
+        "intra_list_diversity": 33.3,
+        "avg_score_quality": 7.17,
+        "same_franchise_rate": 12.14,
+        "avg_match_score": 94.59,
+        "compute_time_seconds": 3.36,
+        "feature_dimensions": 100,
+        "explained_variance_pct": 66.33
+      }
+    },
+    {
+      "key": "jaccard_genre",
+      "name": "Jaccard Similarity (Genre)",
+      "short_name": "Jaccard Genre",
+      "role": "Baseline Fallback",
+      "paradigm": "Set-Based Similarity (Genre Only)",
+      "description": "Menghitung irisan himpunan genre biner antar anime tanpa teks sinopsis atau studio, diurutkan dengan tie-breaker rating MAL. Berfungsi sebagai baseline & fallback untuk anime Jikan API.",
+      "formula": "J(A, B) = |G_A ∩ G_B| / |G_A ∪ G_B|",
+      "metrics": {
+        "avg_genre_precision": 95.67,
+        "avg_synopsis_coherence": 2.81,
+        "catalog_coverage": 69.08,
+        "intra_list_diversity": 35.22,
+        "avg_score_quality": 7.45,
+        "same_franchise_rate": 6.17,
+        "avg_match_score": 95.67,
+        "compute_time_seconds": 1.58,
+        "feature_dimensions": 18
+      }
+    }
+  ]
+}

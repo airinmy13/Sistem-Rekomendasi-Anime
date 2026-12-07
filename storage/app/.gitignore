@@ -3,3 +3,5 @@
 !public/
 !.gitignore
 !anime_data.json
+!datamining_benchmark.json
+!algorithm_recommendations.json

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AnimeController;
+use App\Http\Controllers\DataMiningController;
 use App\Http\Controllers\JikanAnimeController;
 use Illuminate\Support\Facades\Route;
 
@@ -23,3 +24,7 @@ Route::get('/anime/{id}/recommendations', [AnimeController::class, 'recommendati
     ->whereNumber('id')
     ->middleware('throttle:anime-recommendations')
     ->name('anime.recommendations');
+Route::get('/data-mining/compare/{id}', [DataMiningController::class, 'compare'])
+    ->whereNumber('id')
+    ->middleware('throttle:anime-recommendations')
+    ->name('datamining.compare');

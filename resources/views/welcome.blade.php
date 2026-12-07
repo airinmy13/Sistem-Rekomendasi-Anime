@@ -36,6 +36,12 @@
 
         <nav class="flex items-center gap-3 sm:gap-5 text-sm text-slate-400" aria-label="Navigasi utama">
           <a href="#recommendations-section" class="hover:text-white transition-colors">Eksplorasi</a>
+          <a href="{{ route('datamining.index') }}" class="inline-flex items-center gap-1.5 hover:text-cyan-300 transition-colors font-medium text-slate-300">
+            <svg aria-hidden="true" class="w-4 h-4 text-violet-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            </svg>
+            <span>Data Mining</span>
+          </a>
           <button id="random-anime-btn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 hover:border-cyan-500/50 transition-all flex items-center gap-2 text-xs sm:text-sm font-medium disabled:cursor-wait disabled:opacity-60">
             <svg aria-hidden="true" class="w-4 h-4 text-cyan-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />

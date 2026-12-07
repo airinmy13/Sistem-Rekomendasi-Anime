@@ -3,6 +3,8 @@
 return [
     'driver' => env('ANIME_DATA_DRIVER', 'database'),
     'data_path' => storage_path('app/anime_data.json'),
+    'benchmark_path' => storage_path('app/datamining_benchmark.json'),
+    'algorithm_recommendations_path' => storage_path('app/algorithm_recommendations.json'),
     'cache_store' => env('ANIME_CACHE_STORE', 'file'),
     'cache_ttl' => (int) env('ANIME_CACHE_TTL', 86400),
     'external_links' => [
